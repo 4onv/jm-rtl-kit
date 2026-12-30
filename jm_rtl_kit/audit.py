@@ -69,7 +69,8 @@ class _DocumentParser(HTMLParser):
         if tag == "html" and self.root is None:
             self.root = (self.getpos()[0], dict(attrs))
         elif tag == "style":
-            self.in_style = True
+            style_type = next((value for name, value in attrs if name == "type"), None)
+            self.in_style = not style_type or (style_type.isascii() and style_type.lower() == "text/css")
 
     def handle_endtag(self, tag):
         if tag == "style":

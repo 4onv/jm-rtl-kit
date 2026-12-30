@@ -58,6 +58,18 @@ class HtmlTests(unittest.TestCase):
             ("css-physical-property", 4),
         ])
 
+    def test_style_type_selects_css_only(self):
+        for attribute in ('', ' type', ' type=""', ' type="text/css"', ' TYPE="Text/CsS"'):
+            with self.subTest(attribute=attribute):
+                findings = audit_html(f'<style{attribute}>.x {{ left: 0 }}</style>')
+                self.assertEqual([(f.rule, f.line) for f in findings], [("css-physical-property", 1)])
+
+        for value in ("text/plain", "text/css; charset=utf-8", "text/cſs"):
+            with self.subTest(value=value):
+                source = (f'<style type="{value}">.x {{ left: 0 }}</style>\n'
+                          '<style>.y { float: right }</style>')
+                self.assertEqual([(f.rule, f.line) for f in audit_html(source)], [("css-physical-value", 2)])
+
     def test_style_with_logical_css(self):
         for direction in ("rtl", "ltr"):
             with self.subTest(direction=direction):

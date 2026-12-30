@@ -22,7 +22,7 @@ The example intentionally reports four review hints: missing RTL direction for a
 
 - HTML: an explicit document root whose declared language/script is likely RTL, but whose direction is absent or explicitly LTR; invalid explicit root direction.
 - CSS: selected physical-side properties (margin, padding, border, position, corner and scroll offsets) and left/right values of text-align, float and clear. Suggested alternatives assume horizontal writing mode and a layout intended to follow reading direction.
-- The same checks apply to CSS inside HTML `<style>` blocks, even in fragments. Findings use the line numbers of the HTML file.
+- The same checks apply to HTML `<style>` blocks with an omitted or empty `type` or with `type="text/css"` (ASCII case-insensitive). Findings use the HTML line numbers, including in fragments.
 - Files: supports local UTF-8 HTML/HTM and CSS (up to 1 MiB each); JSON includes rule, line, explanation and suggestion. Paths and file content are not sent anywhere.
 
 Default exit status is 0 even with hints. With `--fail-on-findings`, status 1 means hints were found. Status 2 means at least one input couldn't be processed (or CLI misuse). Errors do not hide results for other valid files.
