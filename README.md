@@ -1,8 +1,10 @@
 # JM RTL Kit
 
+[![Tests](https://github.com/jafarweb/jm-rtl-kit/actions/workflows/test.yml/badge.svg)](https://github.com/jafarweb/jm-rtl-kit/actions/workflows/test.yml) · [Versioned downloads](https://github.com/jafarweb/jm-rtl-kit/releases)
+
 Local, dependency-free review hints for right-to-left (RTL) websites. Designed for developers building Arabic, Persian, Hebrew and other bidirectional interfaces. Audit editable HTML and CSS source before visual testing, with actionable line numbers. No website requests, rendered-page inspection, or automatic rewrites.
 
-**Status:** experimental v0.1.0. Findings are hints, not proof of a bug.
+**Status:** experimental v0.2.0. Findings are hints, not proof of a bug.
 
 ## Quick start
 
@@ -12,11 +14,18 @@ Python 3.10+ is required. From the project directory:
 python -m jm_rtl_kit examples/page.html examples/style.css
 python -m jm_rtl_kit examples/page.html examples/style.css --json
 python -m jm_rtl_kit examples/style.css --fail-on-findings
+python -m jm_rtl_kit examples --recursive --json
 ```
 
 Install locally (optional): `python -m pip install .` then run `jm-rtl-kit`.
 
 The example intentionally reports four review hints: missing RTL direction for an Arabic root, two physical CSS properties, and a physical text alignment value.
+
+## Scan a project directory
+
+Use `--recursive` with one or more directories and/or explicit files. The scan discovers supported source files in deterministic order, skips hidden paths, symbolic links, and common dependency/build directories (`node_modules`, `dist`, `build`, `vendor`, `venv`, `__pycache__`), and deduplicates repeated paths. Explicit files must be regular files. The limits are 250 distinct files, 20,000 directory entries, 1 MiB per file, and 16 MiB total file bytes read and 10,000 reported findings per invocation. An empty directory or exceeded budget produces an error and exit status 2, even when some files were successfully checked. Files inside directories explicitly supplied by the user are scanned even when the root directory itself has a normally skipped name. Only scan trusted local project directories.
+
+For continuous integration, see the [GitHub Actions example](examples/ci/README.md).
 
 ## Checks
 
@@ -24,7 +33,7 @@ The example intentionally reports four review hints: missing RTL direction for a
 - CSS: selected physical-side properties (margin, padding, border, position, corner and scroll offsets) and left/right values of text-align, float and clear. Suggested alternatives assume horizontal writing mode and a layout intended to follow reading direction.
 - Files: supports local UTF-8 HTML/HTM and CSS (up to 1 MiB each); JSON includes rule, line, explanation and suggestion. Paths and file content are not sent anywhere.
 
-Default exit status is 0 even with hints. With `--fail-on-findings`, status 1 means hints were found. Status 2 means at least one input couldn't be processed (or CLI misuse). Errors do not hide results for other valid files.
+Default exit status is 0 even with hints. With `--fail-on-findings`, status 1 means hints were found. Status 2 means at least one input couldn't be processed (or CLI misuse). Errors do not hide results for other valid files already processed; a global scan limit stops discovery, reading, or reporting; any partial report is marked by an error.
 
 ## Limits
 

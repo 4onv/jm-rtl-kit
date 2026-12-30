@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.2.0 (experimental)
+
+- Opt-in recursive scanning of local source directories with deterministic discovery, path deduplication, common directory exclusions and bounded file/byte/entry/finding budgets.
+- Clear errors for unsupported paths, empty directory scans, symbolic links passed directly and exhausted scan budgets.
+- Added an example GitHub Actions workflow and updated English and Arabic documentation.
+- Retained the existing CLI JSON schema and exit codes. Standalone CSS and HTML root checks are otherwise unchanged.
+
+## 0.1.0 (experimental)
+
+- Initial local CSS/HTML direction review, Python CLI, source examples and MIT license.
