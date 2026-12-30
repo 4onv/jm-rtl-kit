@@ -29,6 +29,54 @@ class HtmlTests(unittest.TestCase):
         self.assertEqual(audit_html('<p lang="ar">x</p>'), [])
         self.assertEqual(audit_html('<!-- <html lang="ar"> --><script>const x="<html lang=ar>"</script>'), [])
 
+    def test_style_findings_keep_document_lines_and_root_check(self):
+        source = ('<html lang="ar">\n<style\n media="screen">.card {\n'
+                  '  margin-left: 1rem;\n  text-align: right;\n}</style>\n</html>')
+        findings = audit_html(source)
+        self.assertEqual([(f.rule, f.line) for f in findings], [
+            ("html-rtl-dir", 1),
+            ("css-physical-property", 4),
+            ("css-physical-value", 5),
+        ])
+        self.assertIn("margin-inline-start", findings[1].suggestion)
+        self.assertIn("text-align: end", findings[2].suggestion)
+
+    def test_multiple_style_blocks_in_a_fragment(self):
+        source = ('<style>.one { right: 0 }</style>\n'
+                  '<p>Example</p>\n'
+                  '<STYLE>\n.two { /* left: 1px */ float: left }\n</STYLE>')
+        self.assertEqual([(f.rule, f.line) for f in audit_html(source)], [
+            ("css-physical-property", 1), ("css-physical-value", 4),
+        ])
+
+    def test_only_real_style_blocks_are_audited(self):
+        source = ('<!-- <style>a { left: 0 }</style> -->\n'
+                  '<script>const s = "<style>a { right: 0 }</style>";</script>\n'
+                  '<p style="margin-left: 1px">Example</p>\n'
+                  '<style>a { padding-right: 1rem }</style>')
+        self.assertEqual([(f.rule, f.line) for f in audit_html(source)], [
+            ("css-physical-property", 4),
+        ])
+
+    def test_style_type_selects_css_only(self):
+        for attribute in ('', ' type', ' type=""', ' type="text/css"', ' TYPE="Text/CsS"'):
+            with self.subTest(attribute=attribute):
+                findings = audit_html(f'<style{attribute}>.x {{ left: 0 }}</style>')
+                self.assertEqual([(f.rule, f.line) for f in findings], [("css-physical-property", 1)])
+
+        for value in ("text/plain", "text/css; charset=utf-8", "text/cſs"):
+            with self.subTest(value=value):
+                source = (f'<style type="{value}">.x {{ left: 0 }}</style>\n'
+                          '<style>.y { float: right }</style>')
+                self.assertEqual([(f.rule, f.line) for f in audit_html(source)], [("css-physical-value", 2)])
+
+    def test_style_with_logical_css(self):
+        for direction in ("rtl", "ltr"):
+            with self.subTest(direction=direction):
+                self.assertEqual(audit_html(
+                    f'<html dir="{direction}"><style>a {{ margin-inline-start: 1em; '
+                    'text-align: end }</style></html>'), [])
+
 
 class CssTests(unittest.TestCase):
     def test_properties_and_lines(self):
