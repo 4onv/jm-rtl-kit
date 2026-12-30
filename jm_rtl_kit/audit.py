@@ -177,6 +177,47 @@ _DECL = re.compile(r"^\s*([a-zA-Z-]+)\s*:\s*(.*?)\s*$", re.S)
 _VALUE = re.compile(r"^(left|right)\s*(?:!\s*important)?$", re.I)
 
 
+# Four-value shorthands are ordered top, right, bottom, left.
+SHORTHANDS = {name: f"{name}-block / {name}-inline"
+              for name in ("margin", "padding", "inset", "scroll-margin", "scroll-padding")}
+SHORTHANDS.update({f"border-{part}": f"border-block-{part} / border-inline-{part}"
+                   for part in ("width", "style", "color")})
+_CSS_SPACE = " \t\n\r\f"
+_IMPORTANT = re.compile(r"[ \t\n\r\f]*![ \t\n\r\f]*important[ \t\n\r\f]*$", re.I)
+_DYNAMIC = re.compile(r"\b(?:var|env|attr)[ \t\n\r\f]*\(", re.I)
+
+
+def _asymmetric_shorthand(value: str) -> bool:
+    """Compare explicit right/left tokens, without resolving CSS expressions."""
+    value = _IMPORTANT.sub("", value).strip(_CSS_SPACE)
+    # Masked strings/escapes and substitutions may obscure the token count.
+    if "~" in value or _DYNAMIC.search(value):
+        return False
+    tokens = []
+    stack = []
+    start = 0
+    for i, ch in enumerate(value):
+        if ch in "([":
+            stack.append(")" if ch == "(" else "]")
+        elif ch in ")]":
+            if not stack or stack.pop() != ch:
+                return False
+        elif not stack:
+            if ch in ",/!":
+                return False
+            if ch in _CSS_SPACE:
+                if start < i:
+                    tokens.append(value[start:i])
+                start = i + 1
+                if len(tokens) >= 4:
+                    return False
+    if stack:
+        return False
+    if start < len(value):
+        tokens.append(value[start:])
+    return len(tokens) == 4 and tokens[1] != tokens[3]
+
+
 def audit_css(source: str) -> list[Finding]:
     """Find physical CSS sides worth reviewing for horizontal RTL layouts."""
     findings = []
@@ -191,6 +232,10 @@ def audit_css(source: str) -> list[Finding]:
             findings.append(Finding("css-physical-property", line,
                                     f"{prop} uses a physical side.",
                                     f"If it follows reading direction, consider {PHYSICAL[prop]}."))
+        elif prop in SHORTHANDS and _asymmetric_shorthand(value):
+            findings.append(Finding("css-physical-shorthand", line,
+                                    f"{prop} shorthand has different right and left values.",
+                                    f"If it follows reading direction, consider {SHORTHANDS[prop]}."))
         elif prop in ("text-align", "float", "clear") and (m := _VALUE.fullmatch(value)):
             side = m[1].lower()
             logical = "start" if side == "left" else "end"

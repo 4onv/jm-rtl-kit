@@ -35,6 +35,7 @@ For continuous integration, see the [GitHub Actions example](examples/ci/README.
 
 - HTML: an explicit document root whose declared language/script is likely RTL, but whose direction is absent or explicitly LTR; invalid explicit root direction.
 - CSS: selected physical-side properties (margin, padding, border, position, corner and scroll offsets) and left/right values of text-align, float and clear. Suggested alternatives assume horizontal writing mode and a layout intended to follow reading direction.
+- CSS: asymmetric four-value shorthands such as `padding: 0 1rem 0 2rem` (margin, padding, inset, scroll-margin/padding, border-width/style/color). Review logical block/inline equivalents if the sides should follow reading direction. Symmetric and shorter shorthands are skipped; tokens are compared textually, not by computed equivalence. Dynamic substitutions (var/env/attr) and masked strings or escapes are skipped.
 - The same checks apply to HTML `<style>` blocks with an omitted or empty `type` or with `type="text/css"` (ASCII case-insensitive). Findings use the HTML line numbers, including in fragments.
 - Files: supports local UTF-8 HTML/HTM and CSS (up to 1 MiB each); JSON includes rule, line, explanation and suggestion. Paths and file content are not sent anywhere.
 

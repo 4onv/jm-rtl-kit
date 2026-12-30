@@ -126,6 +126,46 @@ class CssTests(unittest.TestCase):
     def test_escaped_delimiters(self):
         self.assertEqual(len(audit_css(r'a { content: "escaped \"; left:1"; right: 0; }')), 1)
 
+    def test_asymmetric_shorthands(self):
+        cases = {
+            "margin": "margin-block / margin-inline",
+            "padding": "padding-block / padding-inline",
+            "inset": "inset-block / inset-inline",
+            "scroll-margin": "scroll-margin-block / scroll-margin-inline",
+            "scroll-padding": "scroll-padding-block / scroll-padding-inline",
+            "border-width": "border-block-width / border-inline-width",
+            "border-style": "border-block-style / border-inline-style",
+            "border-color": "border-block-color / border-inline-color",
+        }
+        for prop, suggestion in cases.items():
+            with self.subTest(prop=prop):
+                values = {"border-style": "solid dashed none dotted",
+                          "border-color": "red blue green purple"}.get(prop, "1px 2px 3px 4px")
+                f, = audit_css(f"a {{\n {prop}: {values}; }}")
+                self.assertEqual((f.rule, f.line), ("css-physical-shorthand", 2))
+                self.assertIn(suggestion, f.suggestion)
+
+    def test_shorthand_functions_comments_and_important(self):
+        f, = audit_css("a {\n MARGIN: 0 calc(1px + 2%) /* note */ 0 min(3px, 4%) ! IMPORTANT;}")
+        self.assertEqual((f.rule, f.line), ("css-physical-shorthand", 2))
+        f, = audit_css("a {border-color: red rgb(1, 2, 3) red rgb(4, 5, 6)}")
+        self.assertEqual(f.rule, "css-physical-shorthand")
+
+    def test_shorthand_symmetric_or_ambiguous_values(self):
+        for value in ("0", "0 1px", "0 1px 2px", "0 1px 2px 1px",
+                      "0 calc(1px + 2%) 0 calc(1px + 2%)",
+                      "0 1px 2px 3px 4px", "var(--values) 1px 2px 3px",
+                      "0 env(foo) 2px 3px", "0 attr(data-x px) 2px 3px",
+                      "0 1px 2px 3px / 4px", '0 "1px" 2px 3px',
+                      r"0 1px 2px \33px", "0 calc(1px] 2px 3px"):
+            with self.subTest(value=value):
+                self.assertEqual(audit_css(f"a {{margin: {value};}}"), [])
+        self.assertEqual(audit_css("a { margin-inline: 1px 2px; border-radius: 0 1px 2px 3px }"), [])
+
+    def test_shorthand_embedded_line(self):
+        f, = audit_html("<style>\n a {\n padding: 1px 2px 3px 4px;\n }\n</style>")
+        self.assertEqual((f.rule, f.line), ("css-physical-shorthand", 3))
+
     def test_separate_files(self):
         self.assertEqual(audit_css('left:1; right:2'), [])
         self.assertEqual(audit_css('/* no closing comment'), [])

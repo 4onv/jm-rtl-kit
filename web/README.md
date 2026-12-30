@@ -4,6 +4,8 @@ Browser-local, dependency-free review of selected HTML/CSS direction and physica
 
 The browser edition includes the embedded CSS review concept contributed by @4onv in [PR #2](https://github.com/jafarweb/jm-rtl-kit/pull/2), implemented separately in JavaScript. It accepts one pasted or uploaded UTF-8 HTML/CSS source up to 1 MiB and limits reports to 1,000 hints (marking truncation). English and Arabic UI; all input is treated as plain text.
 
+The browser checks asymmetric four-value physical shorthands for margin, padding, inset, scroll-margin/padding and border-width/style/color. The comparison is textual, not computed; symmetric or shorter shorthands and dynamic substitutions or masked values are skipped.
+
 This is a lightweight source heuristic, not a complete HTML/CSS parser or compliance check. It inspects supported closed style elements but not inline style attributes, linked stylesheets, scripts, rendered layout, project directories, the cascade or full CSS grammar. It makes no network requests about submitted source and does not rewrite or execute it. For directory scanning, use the Python CLI.
 
 ## Local development

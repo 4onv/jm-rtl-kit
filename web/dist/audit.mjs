@@ -102,12 +102,40 @@ function* segments(source) {
   if(ch==='\n')line++;i++;
  }
 }
+// Four-value physical shorthands are ordered top, right, bottom, left.
+const shorthands=Object.fromEntries([
+ ...['margin','padding','inset','scroll-margin','scroll-padding'].map(p=>[p,p+'-block / '+p+'-inline']),
+ ...['width','style','color'].map(p=>['border-'+p,'border-block-'+p+' / border-inline-'+p])
+]);
+const cssSpace=' \t\n\r\f';
+function asymmetricShorthand(value){
+ value=value.replace(/[ \t\n\r\f]*![ \t\n\r\f]*important[ \t\n\r\f]*$/i,'').replace(/^[ \t\n\r\f]+|[ \t\n\r\f]+$/g,'');
+ if(value.includes('~')||/\b(?:var|env|attr)[ \t\n\r\f]*\(/i.test(value))return false;
+ const tokens=[],stack=[];let start=0;
+ for(let i=0;i<value.length;i++){
+  const ch=value[i];
+  if(ch==='('||ch==='[')stack.push(ch==='('?')':']');
+  else if(ch===')'||ch===']'){if(!stack.length||stack.pop()!==ch)return false;}
+  else if(!stack.length){
+   if(',/!'.includes(ch))return false;
+   if(cssSpace.includes(ch)){
+    if(start<i)tokens.push(value.slice(start,i));
+    start=i+1;
+    if(tokens.length>=4)return false;
+   }
+  }
+ }
+ if(stack.length)return false;
+ if(start<value.length)tokens.push(value.slice(start));
+ return tokens.length===4&&tokens[1]!==tokens[3];
+}
 export function auditCSS(source) {
  const findings=[];let truncated=false;
  for(const [start,segment] of segments(source)){
   const m=/^(\s*)([a-zA-Z-]+)\s*:\s*([\s\S]*?)\s*$/.exec(segment);if(!m)continue;
   const property=m[2].toLowerCase(),value=m[3];const line=start+lines(m[1]);let f=null;
   if(Object.hasOwn(physical,property))f={rule:'css-physical-property',line,property,suggestion:physical[property]};
+  else if(Object.hasOwn(shorthands,property)&&asymmetricShorthand(value))f={rule:'css-physical-shorthand',line,property,suggestion:shorthands[property]};
   else if(['text-align','float','clear'].includes(property)){
    const v=/^(left|right)\s*(?:!\s*important)?$/i.exec(value);
    if(v){const side=v[1].toLowerCase(),logical=(property==='text-align'?'':'inline-')+(side==='left'?'start':'end');f={rule:'css-physical-value',line,property,value:side,suggestion:property+': '+logical};}

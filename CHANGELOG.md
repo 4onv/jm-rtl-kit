@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Keep the first duplicate root HTML attribute in the Python checker, matching the browser edition and HTML parsing; add parity regression tests.
+- Detect asymmetric four-value CSS shorthands in Python and the browser, with logical property suggestions.
 - Review CSS inside supported HTML style elements (thanks to @4onv in [#2](https://github.com/jafarweb/jm-rtl-kit/pull/2)).
 - Public browser edition for local single-file HTML/CSS review, including supported embedded CSS; bilingual UI and JSON export. Browser code and tests are in `web/`.
 

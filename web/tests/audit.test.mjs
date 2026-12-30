@@ -40,3 +40,31 @@ test('HTML report does not mark exactly full results as truncated',()=>{
  const output=auditSource('html','<style>'+'a{left:0}'.repeat(MAX_FINDINGS)+'</style><style>a{margin-inline-start:1rem}</style>');
  assert.equal(output.findings.length,MAX_FINDINGS);assert.equal(output.truncated,false);
 });
+
+test('asymmetric shorthand properties and logical alternatives',()=>{
+ const cases={
+  margin:'margin-block / margin-inline',padding:'padding-block / padding-inline',
+  inset:'inset-block / inset-inline','scroll-margin':'scroll-margin-block / scroll-margin-inline',
+  'scroll-padding':'scroll-padding-block / scroll-padding-inline',
+  'border-width':'border-block-width / border-inline-width','border-style':'border-block-style / border-inline-style',
+  'border-color':'border-block-color / border-inline-color'
+ };
+ for(const [property,suggestion] of Object.entries(cases)){
+  const value=({'border-style':'solid dashed none dotted','border-color':'red blue green purple'})[property]??'1px 2px 3px 4px';
+  assert.deepEqual(auditCSS('a {\n '+property+': '+value+'; }').findings,[{rule:'css-physical-shorthand',line:2,property,suggestion}]);
+ }
+});
+test('shorthand functions, comments and important',()=>{
+ const {findings}=auditCSS('a {\n MARGIN: 0 calc(1px + 2%) /* note */ 0 min(3px, 4%) ! IMPORTANT;}');
+ assert.equal(findings.length,1);assert.equal(findings[0].rule,'css-physical-shorthand');assert.equal(findings[0].line,2);
+ assert.equal(auditCSS('a {border-color: red rgb(1, 2, 3) red rgb(4, 5, 6)}').findings[0].rule,'css-physical-shorthand');
+});
+test('shorthand symmetric or ambiguous values',()=>{
+ for(const value of ['0','0 1px','0 1px 2px','0 1px 2px 1px','0 calc(1px + 2%) 0 calc(1px + 2%)','0 1px 2px 3px 4px','var(--values) 1px 2px 3px','0 env(foo) 2px 3px','0 attr(data-x px) 2px 3px','0 1px 2px 3px / 4px','0 "1px" 2px 3px',String.raw`0 1px 2px \33px`,'0 calc(1px] 2px 3px'])
+  assert.deepEqual(auditCSS('a { margin: '+value+'; }').findings,[],value);
+ assert.deepEqual(auditCSS('a { margin-inline: 1px 2px; border-radius: 0 1px 2px 3px }').findings,[]);
+});
+test('shorthand embedded CSS document line',()=>{
+ const findings=auditHTML('<style>\n a {\n padding: 1px 2px 3px 4px;\n }\n</style>');
+ assert.deepEqual(findings.map(f=>[f.rule,f.line]),[['css-physical-shorthand',3]]);
+});
