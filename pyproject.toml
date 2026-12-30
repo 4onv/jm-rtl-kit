@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jm-rtl-kit"
+version = "0.1.0"
+description = "Local direction-sensitive HTML and CSS review hints"
+requires-python = ">=3.10"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+keywords = ["rtl", "i18n", "css", "html", "arabic", "lint"]
+
+[project.scripts]
+jm-rtl-kit = "jm_rtl_kit.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["jm_rtl_kit*"]
