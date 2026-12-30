@@ -4,7 +4,11 @@
 
 Local, dependency-free review hints for right-to-left (RTL) websites. Designed for developers building Arabic, Persian, Hebrew and other bidirectional interfaces. Audit editable HTML and CSS source before visual testing, with actionable line numbers. No website requests, rendered-page inspection, or automatic rewrites.
 
-**Status:** experimental v0.2.0. Findings are hints, not proof of a bug.
+**Status:** experimental. The latest versioned Python release is v0.2.0; main also includes unreleased improvements. Findings are hints, not proof of a bug.
+
+## Try in your browser
+
+[Open the public JM RTL Kit demo](https://jm-rtl-kit.sassyjellyfish32.chatgpt.site/) to paste or load a single HTML/CSS file, review line numbers, and export JSON without uploading source. The browser edition is an independent JavaScript port, with an overview and local setup in [web/README.md](web/README.md). Directory scanning is Python-only.
 
 ## Quick start
 
@@ -44,6 +48,7 @@ This is a small heuristic checker, not a standards validator or a full CSS/HTML 
 
 ```sh
 python -m unittest discover -s tests -v
+node --test web/tests/*.test.mjs
 ```
 
 See [Arabic guide](README.ar.md) and [contribution guide](CONTRIBUTING.md). MIT license.

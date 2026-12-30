@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="JM RTL Kit — local direction review for HTML and CSS.">
+<meta name="color-scheme" content="light">
+<title>JM RTL Kit — معاينة فحص RTL</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap nav">
+    <a href="./" class="brand" aria-label="JM RTL Kit">
+      <span class="mark" aria-hidden="true"><span>R</span><span></span><span>L</span></span>
+      <span dir="ltr">JM <b>RTL Kit</b><small>Browser edition</small></span>
+    </a>
+    <div class="nav-actions">
+      <a class="btn ghost" href="https://github.com/jafarweb/jm-rtl-kit" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <button id="language" class="btn ghost" type="button" aria-label="Change language">English</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+<section class="intro">
+  <div class="intro-copy">
+    <h1 data-i18n="title">مختبر اتجاه الواجهات</h1>
+    <p data-i18n="intro">راجع كود HTML وCSS، واكتشف الخصائص التي تحتاج إلى انتباه عند دعم اللغات من اليمين إلى اليسار.</p>
+    <div class="privacy"><span aria-hidden="true">✓</span><span data-i18n="privacy">لا يتم إرسال ملفاتك، ولا تنفيذ الكود.</span></div>
+  </div>
+  <aside class="direction-guide" aria-label="Logical CSS direction reference" dir="ltr">
+    <div class="guide-title" data-i18n="directionGuide">مرجع الاتجاه</div>
+    <div class="direction-row"><b>LTR</b><div class="track"><span>start</span><span class="direction-line" aria-hidden="true">⟶</span><span>end</span></div></div>
+    <div class="direction-row"><b>RTL</b><div class="track rtl-track"><span>end</span><span class="direction-line" aria-hidden="true">⟵</span><span>start</span></div></div>
+    <p data-i18n="directionHint" dir="auto">الخصائص المنطقية تتبع اتجاه القراءة.</p>
+  </aside>
+</section>
+<div class="workspace">
+  <section class="input-panel" aria-labelledby="source-title">
+    <div class="panel-head">
+      <div><h2 id="source-title" data-i18n="source">مصدر الفحص</h2><p data-i18n="sourceHint">الصق الكود أو افتح ملفاً واحداً.</p></div>
+      <div role="group" aria-label="Source type" class="switch"><button id="html-type" type="button" aria-pressed="true">HTML</button><button id="css-type" type="button" aria-pressed="false">CSS</button></div>
+    </div>
+    <div class="editor-head">
+      <button type="button" class="btn sub" id="sample" data-i18n="sample">تجربة مثال</button>
+      <label class="btn sub upload" tabindex="0" for="file" data-i18n="upload">فتح ملف</label>
+      <input type="file" id="file" accept=".html,.htm,.css,text/html,text/css" hidden>
+    </div>
+    <div class="editor" dir="ltr">
+      <div class="editor-bar"><span class="filetype" id="filetype">HTML</span><span id="bytes">0 B / 1 MiB</span></div>
+      <label class="sr-only" for="code" data-i18n="codeLabel">كود المصدر</label>
+      <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" dir="ltr" placeholder="&lt;html lang=&quot;ar&quot;&gt; ..."></textarea>
+    </div>
+    <div class="editor-footer">
+      <button class="btn primary" id="run" type="button" data-i18n="run">ابدأ الفحص</button>
+      <button type="button" class="btn text" id="clear" data-i18n="clear">مسح</button>
+    </div>
+    <p id="notice" role="status" aria-live="polite" class="notice"></p>
+  </section>
+  <section class="result-panel" aria-labelledby="result-title">
+    <div class="panel-head"><div><h2 id="result-title" data-i18n="results">نتائج الفحص</h2><p data-i18n="resultHint">تنبيهات للتأكد اليدوي، وليست أخطاء مؤكدة.</p></div><button class="btn sub" id="export" disabled data-i18n="export">JSON</button></div>
+    <div class="summary" aria-live="polite">
+      <div><strong id="count">—</strong><span data-i18n="findingCount">تنبيهات المراجعة</span></div>
+      <div><strong id="line-count">—</strong><span data-i18n="lineCount">الأسطر المتأثرة</span></div>
+    </div>
+    <div id="empty" class="empty">
+      <div class="inspect-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+      <h3 id="empty-title" data-i18n="ready">جاهز للفحص</h3><p id="empty-desc" data-i18n="readyHint">ابدأ بمثال أو أضف مصدرك لتظهر التنبيهات هنا.</p>
+    </div>
+    <div id="findings" class="findings" hidden></div>
+  </section>
+</div>
+<section class="limits">
+  <h2 data-i18n="limitsTitle">شنو تفحص الأداة؟</h2>
+  <div class="limit-grid">
+    <div><h3>HTML</h3><p data-i18n="htmlLimit">لغة واتجاه عنصر html الصريح، وخصائص CSS داخل عناصر style المدعومة.</p></div>
+    <div><h3>CSS</h3><p data-i18n="cssLimit">خصائص مثل margin-left وpadding-right وقيم المحاذاة left/right، مع بدائل منطقية مقترحة.</p></div>
+    <div><h3 data-i18n="scope">حدود الفحص</h3><p data-i18n="scopeLimit">فحص نصي تقديري لا يعرض الصفحة ولا يفحص التنسيقات المرتبطة أو خصائص style المضمنة. فحص المجلدات متاح في Python.</p></div>
+  </div>
+</section>
+</main>
+<footer class="wrap footer">
+  <span dir="ltr">JM RTL Kit · MIT</span>
+  <a href="https://github.com/jafarweb/jm-rtl-kit/releases" target="_blank" rel="noopener noreferrer" data-i18n="release">إصدارات Python</a>
+  <a href="https://github.com/jafarweb/jm-rtl-kit/issues" target="_blank" rel="noopener noreferrer" data-i18n="feedback">ملاحظات ومساهمة</a>
+</footer>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>

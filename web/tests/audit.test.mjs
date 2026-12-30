@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {auditSource, auditHTML, auditCSS, MAX_BYTES, MAX_FINDINGS} from '../dist/audit.mjs';
+test('root direction with line',()=>assert.deepEqual(auditHTML('<!doctype html>\n<html lang="ar-IQ">'),[{rule:'html-rtl-dir',line:2,language:'ar-IQ'}]));
+test('valid and invalid directions',()=>{assert.equal(auditHTML('<html lang="fa" dir="rtl">').length,0);assert.equal(auditHTML('<html lang="ar" dir="auto">').length,0);assert.equal(auditHTML('<html dir="">')[0].rule,'html-invalid-dir');assert.equal(auditHTML('<html lang="ar-Latn">').length,0);});
+test('ignore HTML-like text',()=>{for(const s of ['<!-- <html lang="ar"> -->','<script>const x="<html lang=ar>"</script>','<textarea><html lang=ar></textarea>','<style>/* <html lang=ar> */</style>'])assert.equal(auditHTML(s).length,0);});
+test('CSS physical suggestions and line numbers',()=>{const {findings}=auditCSS('a {\n margin-left: 1rem;\n text-align: RIGHT; }');assert.deepEqual(findings.map(f=>[f.line,f.suggestion]),[[2,'margin-inline-start'],[3,'text-align: end']]);});
+test('ignore CSS comments, quoted values and logical props',()=>{const css='a { /* left: 0 */ content: "right: 1"; margin-inline-start: 0; }';assert.equal(auditCSS(css).findings.length,0);});
+test('nested rules and URLs',()=>assert.equal(auditCSS('@media (width > 500px) { a { background: url("x;{}.png"); margin-right: 0;} }').findings.length,1));
+test('input bound',()=>assert.throws(()=>auditSource('css','x'.repeat(MAX_BYTES+1))));
+test('report bound',()=>{const r=auditCSS('a {left:0}'.repeat(MAX_FINDINGS+1));assert.equal(r.findings.length,MAX_FINDINGS);assert.equal(r.truncated,true);});
+test('embedded CSS offsets, mixed-case tags, and root findings',()=>{
+ const src='<!doctype html>\n<html lang="ar">\n<STYLE\n media="screen"> .x {\n margin-left: 0;\n text-align: right; }</STYLE>\n<style>.y { float:left }</style>';
+ assert.deepEqual(auditHTML(src).map(f=>[f.rule,f.line]),[['html-rtl-dir',2],['css-physical-property',5],['css-physical-value',6],['css-physical-value',7]]);
+});
+test('only CSS style types, including first duplicate attribute',()=>{
+ for(const attr of ['',' type',' type=""',' TYPE="Text/CsS"',' type="text/css" type="text/plain"'])assert.equal(auditHTML('<style'+attr+'>a{left:0}</style>').length,1);
+ for(const attr of [' type="text/plain"',' type="text/css; charset=utf-8"',' type="text/cſs"',' type="text/plain" type="text/css"'])assert.equal(auditHTML('<style'+attr+'>a{left:0}</style>').length,0);
+});
+test('style-like markup in comments and other raw text is ignored',()=>{
+ const s='<!-- <style>a{left:0}</style> -->\n<script>const s="<style>a{left:0}</style>"</script>\n<textarea><style>a{left:0}</style></textarea>\n<title><style>a{left:0}</style></title>\n<a style="margin-left:0">x</a>\n<style>a{right:0}</style>';
+ assert.deepEqual(auditHTML(s).map(f=>f.line),[6]);
+});
+test('global HTML report limit across style blocks includes root hint',()=>{
+ const output=auditSource('html','<html lang="ar"><style>'+ 'a{left:0}'.repeat(600)+'</style><style>'+'a{right:0}'.repeat(600)+'</style>');
+ assert.equal(output.findings.length,MAX_FINDINGS); assert.equal(output.findings[0].rule,'html-rtl-dir'); assert.equal(output.truncated,true);
+});
+test('HTML report does not mark exactly full results as truncated',()=>{
+ const output=auditSource('html','<style>'+'a{left:0}'.repeat(MAX_FINDINGS)+'</style><style>a{margin-inline-start:1rem}</style>');
+ assert.equal(output.findings.length,MAX_FINDINGS);assert.equal(output.truncated,false);
+});

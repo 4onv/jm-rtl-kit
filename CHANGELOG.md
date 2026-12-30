@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Review CSS inside supported HTML style elements (thanks to @4onv in [#2](https://github.com/jafarweb/jm-rtl-kit/pull/2)).
+- Public browser edition for local single-file HTML/CSS review, including supported embedded CSS; bilingual UI and JSON export. Browser code and tests are in `web/`.
+
 ## 0.2.0 (experimental)
 
 - Opt-in recursive scanning of local source directories with deterministic discovery, path deduplication, common directory exclusions and bounded file/byte/entry/finding budgets.
