@@ -20,6 +20,20 @@ class HtmlTests(unittest.TestCase):
         self.assertEqual(audit_html('<html dir="nonsense">')[0].rule, "html-invalid-dir")
         self.assertEqual(audit_html('<html dir>')[0].rule, "html-invalid-dir")
 
+    def test_duplicate_root_attributes_keep_first_occurrence(self):
+        cases = [
+            ('<html lang=ar dir=ltr DIR=rtl>', ["html-rtl-dir"]),
+            ('<html lang=en LANG=ar>', []),
+            ('<html LANG=ar lang=en>', ["html-rtl-dir"]),
+            ('<html dir=rtl DIR=bad>', []),
+            ('<html dir=bad DIR=rtl>', ["html-invalid-dir"]),
+            ('<html lang=ar dir DIR=rtl>', ["html-invalid-dir"]),
+            ('<html lang=ar dir="" DIR=rtl>', ["html-invalid-dir"]),
+        ]
+        for markup, expected in cases:
+            with self.subTest(markup=markup):
+                self.assertEqual([f.rule for f in audit_html(markup)], expected)
+
     def test_latin_script(self):
         self.assertEqual(audit_html('<html lang="ar-Latn">'), [])
         self.assertEqual(audit_html('<html lang="en">'), [])

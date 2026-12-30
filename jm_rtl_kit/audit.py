@@ -67,7 +67,11 @@ class _DocumentParser(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         if tag == "html" and self.root is None:
-            self.root = (self.getpos()[0], dict(attrs))
+            # HTML parsing keeps the first occurrence of a duplicate attribute.
+            root_attrs = {}
+            for name, value in attrs:
+                root_attrs.setdefault(name, value)
+            self.root = (self.getpos()[0], root_attrs)
         elif tag == "style":
             style_type = next((value for name, value in attrs if name == "type"), None)
             self.in_style = not style_type or (style_type.isascii() and style_type.lower() == "text/css")

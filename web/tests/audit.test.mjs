@@ -3,6 +3,17 @@ import assert from 'node:assert/strict';
 import {auditSource, auditHTML, auditCSS, MAX_BYTES, MAX_FINDINGS} from '../dist/audit.mjs';
 test('root direction with line',()=>assert.deepEqual(auditHTML('<!doctype html>\n<html lang="ar-IQ">'),[{rule:'html-rtl-dir',line:2,language:'ar-IQ'}]));
 test('valid and invalid directions',()=>{assert.equal(auditHTML('<html lang="fa" dir="rtl">').length,0);assert.equal(auditHTML('<html lang="ar" dir="auto">').length,0);assert.equal(auditHTML('<html dir="">')[0].rule,'html-invalid-dir');assert.equal(auditHTML('<html lang="ar-Latn">').length,0);});
+test('duplicate root attributes keep first occurrence',()=>{
+ const cases=[
+  ['<html lang=ar dir=ltr DIR=rtl>',['html-rtl-dir']],
+  ['<html lang=en LANG=ar>',[]],
+  ['<html LANG=ar lang=en>',['html-rtl-dir']],
+  ['<html dir=rtl DIR=bad>',[]],
+  ['<html dir=bad DIR=rtl>',['html-invalid-dir']],
+  ['<html lang=ar dir DIR=rtl>',['html-invalid-dir']],
+  ['<html lang=ar dir="" DIR=rtl>',['html-invalid-dir']]
+ ]; for(const [markup,expected] of cases)assert.deepEqual(auditHTML(markup).map(f=>f.rule),expected);
+});
 test('ignore HTML-like text',()=>{for(const s of ['<!-- <html lang="ar"> -->','<script>const x="<html lang=ar>"</script>','<textarea><html lang=ar></textarea>','<style>/* <html lang=ar> */</style>'])assert.equal(auditHTML(s).length,0);});
 test('CSS physical suggestions and line numbers',()=>{const {findings}=auditCSS('a {\n margin-left: 1rem;\n text-align: RIGHT; }');assert.deepEqual(findings.map(f=>[f.line,f.suggestion]),[[2,'margin-inline-start'],[3,'text-align: end']]);});
 test('ignore CSS comments, quoted values and logical props',()=>{const css='a { /* left: 0 */ content: "right: 1"; margin-inline-start: 0; }';assert.equal(auditCSS(css).findings.length,0);});
