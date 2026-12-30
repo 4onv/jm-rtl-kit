@@ -1,5 +1,5 @@
 """Conservative source checks; findings are review hints, not conformance errors."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from html.parser import HTMLParser
 import re
 
@@ -58,26 +58,37 @@ def _expected_rtl(lang: str) -> bool:
     return parts[0] in RTL_LANGS
 
 
-class _RootParser(HTMLParser):
+class _DocumentParser(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.root = None
+        self.in_style = False
+        self.style_findings = []
 
     def handle_starttag(self, tag, attrs):
         if tag == "html" and self.root is None:
             self.root = (self.getpos()[0], dict(attrs))
+        elif tag == "style":
+            self.in_style = True
 
-    def handle_startendtag(self, tag, attrs):
-        self.handle_starttag(tag, attrs)
+    def handle_endtag(self, tag):
+        if tag == "style":
+            self.in_style = False
+
+    def handle_data(self, data):
+        if self.in_style:
+            # The CSS starts after the opening tag, which may itself span lines.
+            offset = self.getpos()[0] - 1
+            self.style_findings.extend(replace(f, line=f.line + offset) for f in audit_css(data))
 
 
 def audit_html(source: str) -> list[Finding]:
-    """Review the explicit document root; fragments report no root-level findings."""
-    parser = _RootParser()
+    """Review the explicit document root and embedded CSS, including style blocks in fragments."""
+    parser = _DocumentParser()
     parser.feed(source)
     parser.close()
     if parser.root is None:
-        return []
+        return parser.style_findings
     line, attrs = parser.root
     lang = (attrs.get("lang") or "").strip()
     direction = (attrs.get("dir") or "").strip().lower()
@@ -89,7 +100,7 @@ def audit_html(source: str) -> list[Finding]:
         findings.append(Finding("html-rtl-dir", line,
                                 f"Document language {lang!r} is likely RTL, but dir is not rtl/auto.",
                                 'Review whether the root should use dir="rtl".'))
-    return findings
+    return findings + parser.style_findings
 
 
 def _segments(source: str):
